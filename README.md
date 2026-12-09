@@ -32,7 +32,7 @@ Study Planner is a web application for organizing study time, written in Python 
 | Language | Python 3 |
 | Web server | Flask, Jinja templates |
 | Database | SQLite (`sqlite3` module) |
-| AI model | Google Gemini or DeepSeek, called through an OpenAI-compatible REST API with `requests` |
+| AI model | Google Gemini, called through an OpenAI-compatible REST API with `requests` |
 | Document parsing | `pypdf`, `python-docx` |
 | Password security | `werkzeug.security` (hashing) |
 | Interface | HTML, CSS, JavaScript |
