@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Rezultat{% endblock %}
+{% block heading %}Rezultat: {{ quiz.title }}{% endblock %}
+{% block content %}
+<section class="card result-hero">
+  <div class="ring" style="--p: {{ result.percent }}"><span>{{ result.percent }}%</span></div>
+  <div>
+    <h2>{% if result.percent >= 90 %}Excelent! 🏔️{% elif result.percent >= 70 %}Foarte bine!{% elif result.percent >= 50 %}Pe drumul cel bun.{% else %}Mai repetă puțin.{% endif %}</h2>
+    <p>Ai răspuns corect la <strong>{{ result.score }}</strong> din <strong>{{ result.total }}</strong> întrebări.</p>
+    <div class="deck-actions">
+      <a class="btn btn-primary" href="{{ url_for('quiz_take', quiz_id=quiz.id) }}">{{ icon('refresh') }} Încearcă din nou</a>
+      <a class="btn btn-ghost" href="{{ url_for('quizzes') }}">Vezi progresul</a>
+    </div>
+  </div>
+</section>
+
+<section class="review">
+  {% for r in result.results %}
+  <div class="card review-item {{ 'ok' if r.ok else 'bad' }}">
+    <div class="review-head"><span class="q-num">{{ loop.index }}</span><strong>{{ r.question }}</strong><span class="tag">{{ r.chapter }}</span></div>
+    {% if r.ok %}
+      <p class="ans ok">✓ {{ r.answer }}</p>
+    {% else %}
+      <p class="ans bad">✗ {{ r.chosen or 'fără răspuns' }}</p>
+      <p class="ans ok">✓ {{ r.answer }}</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

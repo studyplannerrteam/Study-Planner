@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block heading %}{{ quiz.title }}{% endblock %}
+{% block subheading %}{{ quiz|length }} întrebări · alege câte un răspuns la fiecare{% endblock %}
+{% block content %}
+<form method="post" action="{{ url_for('quiz_submit', quiz_id=quiz.id) }}" class="quiz-form" id="quiz-form">
+  <div class="quiz-progress card"><span id="answered">0</span> / {{ quiz|length }} răspunsuri<div class="progress"><span id="quiz-bar" style="width:0%"></span></div></div>
+  {% for orig, q in order %}
+  <fieldset class="card question">
+    <legend><span class="q-num">{{ loop.index }}</span>{{ q.question }}</legend>
+    <span class="tag">{{ q.chapter }}</span>
+    <div class="options">
+      {% for opt in q.options %}
+      <label class="option">
+        <input type="radio" name="q{{ orig }}" value="{{ opt }}">
+        <span class="opt-letter">{{ 'ABCD'[loop.index0] }}</span><span>{{ opt }}</span>
+      </label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="quiz-submit">
+    <a class="btn btn-ghost" href="{{ url_for('quizzes') }}">Renunță</a>
+    <button class="btn btn-primary btn-lg">Verifică răspunsurile</button>
+  </div>
+</form>
+{% endblock %}

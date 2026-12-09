@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Panou{% endblock %}
+{% block heading %}{% if current_user.is_guest %}Bun venit!{% else %}Bine ai revenit, {{ current_user.display_name.split()[0] }}!{% endif %}{% endblock %}
+{% block content %}
+
+<section class="hero card">
+  <div class="hero-text">
+    <h2>Planifică. Învață. <em>Reușește.</em></h2>
+    <p>Examenele, sarcinile, notițele și asistentul AI — totul într-un singur loc.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('ai_zone') }}">{{ icon('spark') }} Întreabă AI-ul</a>
+      <a class="btn btn-ghost" href="{{ url_for('calendar_view') }}">{{ icon('calendar') }} Programează un examen</a>
+    </div>
+  </div>
+</section>
+
+<section class="stats-row">
+  <div class="card stat">
+    <div class="stat-date"><span class="stat-date-top">{{ fmt_date(today.isoformat())[-3:] }}</span><span class="stat-date-num">{{ today.day }}</span></div>
+    <div><div class="stat-label">Azi</div><div class="stat-value small">{{ today_label.split(',')[0] }}</div><div class="stat-hint">{{ fmt_date(today.isoformat(), True) }}</div></div>
+  </div>
+  <div class="card stat">
+    <span class="stat-ico">{{ icon('check') }}</span>
+    <div><div class="stat-label">Sarcini</div><div class="stat-value">{{ tasks_done }} <span>/ {{ tasks_pending }}</span></div><div class="stat-hint">Finalizate / rămase</div></div>
+  </div>
+  <div class="card stat">
+    <span class="stat-ico">{{ icon('hourglass') }}</span>
+    <div><div class="stat-label">Următorul examen</div>
+      {% if exams %}
+      <div class="stat-value">{% if exams[0].days_left == 0 %}Azi!{% else %}{{ exams[0].days_left }} <span>{{ 'zi' if exams[0].days_left == 1 else 'zile' }}</span>{% endif %}</div>
+      <div class="stat-hint">{{ exams[0].title }}</div>
+      {% else %}<div class="stat-value small">—</div><div class="stat-hint">Niciun examen programat</div>{% endif %}
+    </div>
+  </div>
+  <div class="card stat">
+    <span class="stat-ico">{{ icon('target') }}</span>
+    <div><div class="stat-label">Scor mediu quiz</div>
+      <div class="stat-value">{{ summary.average if summary.average is not none else '—' }}{% if summary.average is not none %}<span>%</span>{% endif %}</div>
+      <div class="stat-hint">{{ summary.count }} quiz-uri rezolvate</div></div>
+  </div>
+</section>
+
+<section class="grid-3">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('check') }} Planul de azi</h3><a class="link" href="{{ url_for('todo') }}">Toate {{ icon('arrow') }}</a></div>
+    {% if plan %}
+    <ul class="checklist">
+      {% for t in plan %}
+      <li class="{{ 'done' if t.done }}">
+        <form method="post" action="{{ url_for('task_toggle', task_id=t.id) }}">
+          <button class="checkbox {{ 'checked' if t.done }}" aria-label="Bifează">{{ icon('check') if t.done }}</button>
+        </form>
+        <span class="check-title">{{ t.title }}</span>
+        {% if t.overdue %}<span class="tag tag-high">Întârziat</span>{% elif t.subject %}<span class="tag">{{ t.subject }}</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty">Nimic pentru azi. <a href="{{ url_for('todo') }}">Adaugă o sarcină</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('calendar') }} Săptămâna aceasta</h3></div>
+    <div class="week">
+      {% for d in week %}
+      <div class="week-day {{ 'today' if d.is_today }}">
+        <span class="wd-label">{{ d.label }}</span>
+        <span class="wd-dot {% if d.has_exam %}exam{% elif d.tasks and d.done == d.tasks %}full{% elif d.done %}half{% endif %}">{{ d.day }}</span>
+        <span class="wd-count">{{ d.done }}/{{ d.tasks }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="progress-label"><span>Progresul săptămânii</span><strong>{{ week_progress }}%</strong></div>
+    <div class="progress"><span style="width: {{ week_progress }}%"></span></div>
+    <p class="legend"><span class="wd-dot mini exam"></span> examen <span class="wd-dot mini full"></span> zi terminată</p>
+  </div>
+
+  <div class="card note-card">
+    <div class="card-head"><h3>{{ icon('note') }} Notă rapidă</h3></div>
+    <form method="post" action="{{ url_for('save_note') }}">
+      <textarea name="text" class="handwritten" rows="6" placeholder="Scrie aici ceva de ținut minte…">{{ note }}</textarea>
+      <button class="btn btn-small btn-ghost">Salvează</button>
+    </form>
+  </div>
+</section>
+
+<section class="grid-3">
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('hourglass') }} Examene apropiate</h3><a class="link" href="{{ url_for('calendar_view') }}">Calendar {{ icon('arrow') }}</a></div>
+    {% if exams %}
+    <ul class="exam-list">
+      {% for e in exams %}
+      <li>
+        <div class="exam-date"><strong>{{ e.day.day }}</strong><span>{{ fmt_date(e.date)[-3:] }}</span></div>
+        <div class="exam-info"><div class="exam-title">{{ e.title }}</div><div class="muted">{{ e.subject or 'Examen' }}{% if e.time %} · {{ e.time }}{% endif %}</div></div>
+        <span class="countdown {{ 'soon' if e.days_left <= 3 }}">{{ 'azi' if e.days_left == 0 else e.days_left ~ ' z' }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Niciun examen. <a href="{{ url_for('calendar_view') }}">Adaugă unul</a>.</p>{% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>{{ icon('cards') }} Flashcarduri</h3><a class="link" href="{{ url_for('flashcards') }}">Toate {{ icon('arrow') }}</a></div>
+    {% if decks %}
+    <ul class="deck-mini">
+      {% for d in decks %}
+      <li>
+        <a href="{{ url_for('deck_study', deck_id=d.id) }}">{{ d.title }}</a>
+        <div class="progress thin"><span style="width: {{ d.progress }}%"></span></div>
+        <span class="muted">{{ d.known_count }}/{{ d.cards|length }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="muted small-top">{{ to_review }} cartonașe de repetat</p>
+    {% else %}<p class="empty">Încarcă un document în <a href="{{ url_for('ai_zone') }}">Asistentul AI</a> și generează flashcarduri.</p>{% endif %}
+  </div>
+
+  <div class="card ai-teaser">
+    <div class="card-head"><h3>{{ icon('spark') }} Asistent AI</h3></div>
+    <p>Încarcă un curs (.pdf, .docx, .txt) și cere-i AI-ului explicații, un quiz sau flashcarduri.</p>
+    <p class="muted">{{ docs_count }} {{ 'document încărcat' if docs_count == 1 else 'documente încărcate' }}</p>
+    <a class="btn btn-primary" href="{{ url_for('ai_zone') }}">{{ icon('upload') }} Deschide asistentul</a>
+  </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Calendar{% endblock %}
+{% block heading %}Calendar{% endblock %}
+{% block subheading %}Programează-ți examenele și vezi termenele sarcinilor{% endblock %}
+{% block content %}
+<div class="split">
+  <section class="card calendar-card">
+    <div class="cal-head">
+      <a class="icon-btn" href="{{ url_for('calendar_view', y=prev.y, m=prev.m) }}" aria-label="Luna trecută">{{ icon('left') }}</a>
+      <h2>{{ month_name }} <span>{{ year }}</span></h2>
+      <a class="icon-btn" href="{{ url_for('calendar_view', y=next.y, m=next.m) }}" aria-label="Luna viitoare">{{ icon('right') }}</a>
+      <a class="btn btn-small btn-ghost cal-today" href="{{ url_for('calendar_view') }}">Azi</a>
+    </div>
+    <div class="cal-grid">
+      {% for d in ['Lun', 'Mar', 'Mie', 'Joi', 'Vin', 'Sâm', 'Dum'] %}<div class="cal-dow">{{ d }}</div>{% endfor %}
+      {% for week in weeks %}{% for day in week %}
+        {% set iso = day.isoformat() %}
+        <button type="button" class="cal-cell {{ 'other' if day.month != month }} {{ 'today' if day == today }} {{ 'selected' if iso == selected }}" data-date="{{ iso }}">
+          <span class="cal-num">{{ day.day }}</span>
+          {% for ev in events.get(iso, [])[:3] %}
+            <span class="cal-ev {{ ev.type }} {{ 'done' if ev.done }}">{{ ev.time ~ ' ' if ev.time }}{{ ev.title }}</span>
+          {% endfor %}
+          {% if events.get(iso, [])|length > 3 %}<span class="cal-more">+{{ events[iso]|length - 3 }}</span>{% endif %}
+        </button>
+      {% endfor %}{% endfor %}
+    </div>
+    <p class="legend"><span class="cal-ev exam inline">examen</span> <span class="cal-ev task inline">sarcină</span> Apasă pe o zi ca s-o alegi în formular.</p>
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('plus') }} Adaugă în calendar</h3></div>
+      <div class="tabs" data-tabs>
+        <button type="button" class="tab active" data-tab="exam">Examen</button>
+        <button type="button" class="tab" data-tab="task">Sarcină</button>
+      </div>
+      <form method="post" action="{{ url_for('exam_add') }}" class="form" data-panel="exam">
+        <label>Examen<input name="title" required maxlength="120" placeholder="ex. Examen Python Essentials"></label>
+        <div class="row">
+          <label>Data<input type="date" name="date" class="js-date" value="{{ selected }}" required></label>
+          <label>Ora<input type="time" name="time"></label>
+        </div>
+        <label>Materie<input name="subject" maxlength="120" placeholder="ex. Programare"></label>
+        <label>Note<input name="notes" maxlength="300" placeholder="sala, ce trebuie adus…"></label>
+        <button class="btn btn-primary">Programează examenul</button>
+      </form>
+      <form method="post" action="{{ url_for('task_add') }}" class="form" data-panel="task" hidden>
+        <label>Sarcină<input name="title" required maxlength="150" placeholder="ex. Recapitulare capitolul 3"></label>
+        <div class="row">
+          <label>Termen<input type="date" name="due" class="js-date" value="{{ selected }}"></label>
+          <label>Prioritate<select name="priority"><option value="high">Mare</option><option value="medium" selected>Medie</option><option value="low">Mică</option></select></label>
+        </div>
+        <label>Materie<input name="subject" maxlength="120"></label>
+        <button class="btn btn-primary">Adaugă sarcina</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('hourglass') }} Examene programate</h3></div>
+      {% if exams %}
+      <ul class="exam-list">
+        {% for e in exams %}
+        <li>
+          <div class="exam-date"><strong>{{ e.day.day }}</strong><span>{{ fmt_date(e.date)[-3:] }}</span></div>
+          <div class="exam-info">
+            <div class="exam-title">{{ e.title }}</div>
+            <div class="muted">{{ e.subject or 'Examen' }}{% if e.time %} · {{ e.time }}{% endif %}{% if e.notes %} · {{ e.notes }}{% endif %}</div>
+          </div>
+          <span class="countdown {{ 'soon' if e.days_left <= 3 }}">{{ 'azi' if e.days_left == 0 else e.days_left ~ ' z' }}</span>
+          <form method="post" action="{{ url_for('exam_delete', exam_id=e.id) }}" data-confirm="Ștergi examenul „{{ e.title }}”?">
+            <button class="icon-btn subtle" aria-label="Șterge">{{ icon('trash') }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">Încă nu ai examene programate.</p>{% endif %}
+      {% if past_exams %}
+      <p class="muted small-top">Trecute: {% for e in past_exams %}{{ e.title }}{{ ', ' if not loop.last }}{% endfor %}</p>
+      {% endif %}
+    </section>
+  </aside>
+</div>
+{% endblock %}

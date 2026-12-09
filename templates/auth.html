@@ -1,0 +1,66 @@
+{% from "_icons.html" import icon %}<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Creează cont' if mode == 'register' else 'Autentificare' }} · Study Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+</head>
+<body class="auth-body">
+<div class="auth-wrap">
+  <aside class="auth-art">
+    <a class="brand" href="{{ url_for('dashboard') }}">
+      <span class="brand-mark">{{ icon('book') }}</span>
+      <span><span class="brand-name">Study Planner</span><span class="brand-sub">Planifică · Învață · Reușește</span></span>
+    </a>
+    <div class="auth-quote">
+      <span class="qmark">“</span>
+      Fiecare zi de studiu<br>e un pas spre vârf.
+      <span class="qline"></span>
+    </div>
+    <img class="auth-mountain" src="{{ url_for('static', filename='mountain.svg') }}" alt="">
+  </aside>
+
+  <main class="auth-main">
+    <div class="auth-card">
+      <h1>{{ 'Creează-ți contul' if mode == 'register' else 'Bine ai revenit' }}</h1>
+      {% if mode == 'login' %}<p class="muted auth-sub">Intră în contul tău Study Planner.</p>{% endif %}
+
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}<div class="flash flash-{{ cat }}">{{ msg }}</div>{% endfor %}
+      {% endwith %}
+
+      {% if has_data %}
+      <div class="auth-note">
+        {{ icon('flag') }}
+        <span>{% if mode == 'register' %}Tot ce ai lucrat ca vizitator va fi salvat în contul nou.{% else %}Ce ai lucrat ca vizitator se adaugă în contul tău după autentificare.{% endif %}</span>
+      </div>
+      {% endif %}
+
+      <form method="post" class="form">
+        {% if mode == 'register' %}
+        <label>Numele tău<input name="display_name" value="{{ form.get('display_name', '') }}" maxlength="40" required placeholder="ex. Andrei Popescu" autofocus></label>
+        {% endif %}
+        <label>Nume de utilizator<input name="username" value="{{ form.get('username', '') }}" maxlength="30" required autocomplete="username" placeholder="ex. andrei.popescu" {{ 'autofocus' if mode == 'login' }}></label>
+        <label>Parolă<input type="password" name="password" required minlength="{{ 6 if mode == 'register' else 1 }}" autocomplete="{{ 'new-password' if mode == 'register' else 'current-password' }}"></label>
+        {% if mode == 'register' %}
+        <label>Repetă parola<input type="password" name="password2" required autocomplete="new-password"></label>
+        {% endif %}
+        <button class="btn btn-primary btn-lg">{{ 'Creează contul' if mode == 'register' else 'Autentificare' }}</button>
+      </form>
+
+      <p class="auth-switch">
+        {% if mode == 'register' %}Ai deja cont? <a href="{{ url_for('login') }}">Autentifică-te</a>
+        {% else %}Nu ai cont? <a href="{{ url_for('register') }}">Creează unul</a>{% endif %}
+      </p>
+      <div class="auth-or"><span>sau</span></div>
+      <a class="btn btn-ghost full" href="{{ url_for('dashboard') }}">Continuă ca vizitator</a>
+    </div>
+  </main>
+</div>
+</body>
+</html>

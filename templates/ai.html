@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Asistent AI{% endblock %}
+{% block heading %}Asistent AI{% endblock %}
+{% block subheading %}Încarcă un curs, pune întrebări, generează quiz-uri și flashcarduri{% endblock %}
+{% block content %}
+<div class="split ai-layout">
+  <section class="card chat-card">
+    <div class="card-head">
+      <h3>{{ icon('spark') }} Conversație</h3>
+      <div class="chat-tools">
+        <label class="inline-select">Context
+          <select id="chat-doc">
+            <option value="">fără document</option>
+            {% for d in docs %}<option value="{{ d.id }}" {{ 'selected' if d.id == selected }}>{{ d.name }}</option>{% endfor %}
+          </select>
+        </label>
+        <button type="button" class="btn btn-small btn-ghost" id="chat-clear">Golește</button>
+      </div>
+    </div>
+
+    <div class="chat-log" id="chat-log">
+      {% if not chat %}
+      <div class="chat-empty">
+        <p class="handwritten big-hand">Întreabă-mă orice despre materie.</p>
+        <div class="suggestions">
+          <button type="button" class="chip">Explică-mi pe scurt ideile principale din document</button>
+          <button type="button" class="chip">Fă-mi un plan de învățare pentru 5 zile</button>
+          <button type="button" class="chip">Care sunt cele mai probabile subiecte de examen?</button>
+        </div>
+      </div>
+      {% endif %}
+      {% for m in chat %}
+      <div class="msg {{ m.role }}">{% if m.doc %}<span class="msg-doc">{{ icon('doc') }} {{ m.doc }}</span>{% endif %}<div class="msg-body" data-md>{{ m.content }}</div></div>
+      {% endfor %}
+    </div>
+
+    <form id="chat-form" class="chat-form">
+      <textarea id="chat-input" rows="2" placeholder="{{ 'Scrie o întrebare… (Enter trimite, Shift+Enter rând nou)' if ai_ready else 'Lipsește cheia API în fișierul .env' }}" required></textarea>
+      <button class="btn btn-primary" id="chat-send" aria-label="Trimite">{{ icon('send') }}</button>
+    </form>
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('upload') }} Încarcă un document</h3></div>
+      <form method="post" action="{{ url_for('ai_upload') }}" enctype="multipart/form-data" class="upload-form" data-loading>
+        <label class="dropzone" id="dropzone">
+          <input type="file" name="document" accept=".txt,.md,.pdf,.docx" required>
+          <span class="dz-ico">{{ icon('doc') }}</span>
+          <span class="dz-text">Alege sau trage aici un fișier</span>
+          <span class="muted">.pdf · .docx · .txt · .md (max 15 MB)</span>
+        </label>
+        <button class="btn btn-primary">Încarcă</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('doc') }} Documentele mele</h3></div>
+      {% if docs %}
+      <ul class="doc-list">
+        {% for d in docs %}
+        <li class="{{ 'selected' if d.id == selected }}">
+          <div class="doc-row">
+            <span class="doc-ico">{{ icon('doc') }}</span>
+            <div class="doc-info"><div class="doc-name">{{ d.name }}</div><div class="muted">{{ d.words }} cuvinte · {{ fmt_date(d.uploaded) }}</div></div>
+            <form method="post" action="{{ url_for('ai_doc_delete', doc_id=d.id) }}" data-confirm="Ștergi documentul?">
+              <button class="icon-btn subtle" aria-label="Șterge">{{ icon('trash') }}</button>
+            </form>
+          </div>
+          <form method="post" action="{{ url_for('ai_generate') }}" class="gen-form" data-loading>
+            <input type="hidden" name="doc_id" value="{{ d.id }}">
+            <select name="count" aria-label="Câte">
+              <option value="5">5</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option>
+            </select>
+            <button class="btn btn-small btn-ghost" name="kind" value="cards">{{ icon('cards') }} Flashcarduri</button>
+            <button class="btn btn-small btn-ghost" name="kind" value="quiz">{{ icon('quiz') }} Quiz</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">Încă nu ai încărcat niciun document.</p>{% endif %}
+    </section>
+  </aside>
+</div>
+
+<div class="overlay" id="loading" hidden>
+  <div class="card loading-card"><div class="spinner"></div><p>Se procesează… poate dura până la un minut.</p></div>
+</div>
+{% endblock %}

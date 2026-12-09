@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Quiz & progres{% endblock %}
+{% block heading %}Quiz & progres{% endblock %}
+{% block subheading %}Testează-te și urmărește cum evoluezi{% endblock %}
+{% block content %}
+<section class="stats-row three">
+  <div class="card stat"><span class="stat-ico">{{ icon('target') }}</span><div><div class="stat-label">Scor mediu</div><div class="stat-value">{{ summary.average if summary.average is not none else '—' }}{% if summary.average is not none %}<span>%</span>{% endif %}</div></div></div>
+  <div class="card stat"><span class="stat-ico">{{ icon('flag') }}</span><div><div class="stat-label">Cel mai bun scor</div><div class="stat-value">{{ summary.best if summary.best is not none else '—' }}{% if summary.best is not none %}<span>%</span>{% endif %}</div></div></div>
+  <div class="card stat"><span class="stat-ico">{{ icon('quiz') }}</span><div><div class="stat-label">Quiz-uri rezolvate</div><div class="stat-value">{{ summary.count }}</div></div></div>
+</section>
+
+<div class="split">
+  <section class="side-col">
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('chart') }} Evoluția scorului</h3></div>
+      {% if summary.evolution %}
+      <svg class="chart" viewBox="0 0 560 190" role="img" aria-label="Evoluția scorului">
+        {% for y in [0, 25, 50, 75, 100] %}
+          {% set py = 160 - 16 - y / 100 * 128 %}
+          <line x1="40" x2="544" y1="{{ py }}" y2="{{ py }}" class="grid-line"/>
+          <text x="30" y="{{ py + 4 }}" class="axis" text-anchor="end">{{ y }}</text>
+        {% endfor %}
+        <polyline points="{{ summary.chart }}" class="line"/>
+        {% for p in summary.chart.split(' ') %}
+          {% set xy = p.split(',') %}<circle cx="{{ xy[0] }}" cy="{{ xy[1] }}" r="4.5" class="pt"/>
+        {% endfor %}
+        {% for e in summary.evolution %}
+          {% set n = summary.evolution|length %}
+          <text x="{{ 40 + loop.index0 * (504 / (n - 1 if n > 1 else 1)) }}" y="184" class="axis" text-anchor="middle">{{ e.label }}</text>
+        {% endfor %}
+      </svg>
+      {% else %}<p class="empty">Rezolvă un quiz ca să apară graficul.</p>{% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h3>{{ icon('target') }} Capitole de recapitulat</h3></div>
+      {% if summary.weak_chapters %}
+      {% set top = summary.weak_chapters[0][1] %}
+      <ul class="bars">
+        {% for chapter, count in summary.weak_chapters %}
+        <li><span class="bar-label">{{ chapter }}</span><span class="bar"><span style="width: {{ (100 * count / top)|round }}%"></span></span><span class="muted">{{ count }} {{ 'greșeală' if count == 1 else 'greșeli' }}</span></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">Nicio greșeală înregistrată încă.</p>{% endif %}
+    </div>
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('quiz') }} Quiz-urile mele</h3><a class="link" href="{{ url_for('ai_zone') }}">Generează {{ icon('arrow') }}</a></div>
+      {% if quizzes %}
+      <ul class="quiz-list">
+        {% for q in quizzes %}
+        <li>
+          <div><div class="exam-title">{{ q.title }}</div><div class="muted">{{ q|length }} întrebări · {{ fmt_date(q.created) }}</div></div>
+          <a class="btn btn-small btn-primary" href="{{ url_for('quiz_take', quiz_id=q.id) }}">Start</a>
+          <form method="post" action="{{ url_for('quiz_delete', quiz_id=q.id) }}" data-confirm="Ștergi quiz-ul?">
+            <button class="icon-btn subtle" aria-label="Șterge">{{ icon('trash') }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">Niciun quiz. Încarcă un document în <a href="{{ url_for('ai_zone') }}">Asistentul AI</a> și apasă „Quiz”.</p>{% endif %}
+    </section>
+
+    {% if history %}
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('clock') }} Ultimele rezultate</h3></div>
+      <ul class="result-list">
+        {% for h in history %}
+        <li><span>{{ h.title }}</span><span class="muted">{{ fmt_date(h.date) }}</span><span class="score {{ 'good' if h.percent >= 70 else ('mid' if h.percent >= 50 else 'low') }}">{{ h.percent }}%</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

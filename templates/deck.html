@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ deck.title }}{% endblock %}
+{% block heading %}{{ deck.title }}{% endblock %}
+{% block subheading %}{{ deck.known_count }} din {{ deck.cards|length }} știute{% if mode == 'unknown' %} · repeți doar cele nesigure{% endif %}{% endblock %}
+{% block content %}
+<div class="study-wrap">
+  <div class="study-top">
+    <a class="link" href="{{ url_for('flashcards') }}">{{ icon('left') }} Înapoi la pachete</a>
+    <span class="muted" id="study-count"></span>
+  </div>
+
+  {% if cards %}
+  <div class="flip" id="flip" tabindex="0" aria-live="polite">
+    <div class="flip-inner">
+      <div class="flip-face front"><span class="face-label">Întrebare</span><p id="card-front"></p><span class="hint">apasă ca să întorci · Spațiu</span></div>
+      <div class="flip-face back"><span class="face-label">Răspuns</span><p id="card-back"></p></div>
+    </div>
+  </div>
+  <div class="study-actions" id="study-actions">
+    <button class="btn btn-ghost btn-lg" id="btn-unknown">Nu știu încă <kbd>1</kbd></button>
+    <button class="btn btn-primary btn-lg" id="btn-known">Știu <kbd>2</kbd></button>
+  </div>
+  <div class="progress"><span id="study-progress" style="width:0%"></span></div>
+
+  <div class="card study-done" id="study-done" hidden>
+    <h2>Gata runda! 🎉</h2>
+    <p><strong id="done-known">0</strong> știute · <strong id="done-unknown">0</strong> de repetat</p>
+    <div class="deck-actions center">
+      <a class="btn btn-primary" href="{{ url_for('deck_study', deck_id=deck.id, mode='unknown') }}">Repetă cele nesigure</a>
+      <a class="btn btn-ghost" href="{{ url_for('deck_study', deck_id=deck.id) }}">Toate din nou</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card empty-state">
+    <h3>Le știi pe toate! 🏔️</h3>
+    <p>Nu mai ai cartonașe nesigure în acest pachet.</p>
+    <form method="post" action="{{ url_for('deck_reset', deck_id=deck.id) }}">
+      <button class="btn btn-ghost">{{ icon('refresh') }} Resetează progresul</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  window.STUDY = {deckId: {{ deck.id|tojson }}, cards: {{ cards|tojson }}};
+</script>
+{% endblock %}

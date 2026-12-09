@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Sarcini{% endblock %}
+{% block heading %}Sarcini{% endblock %}
+{% block subheading %}{{ done }} din {{ total }} finalizate{% endblock %}
+{% block content %}
+<div class="split">
+  <section class="card">
+    <div class="card-head">
+      <div class="tabs">
+        <a class="tab {{ 'active' if show == 'active' }}" href="{{ url_for('todo', show='active') }}">De făcut</a>
+        <a class="tab {{ 'active' if show == 'done' }}" href="{{ url_for('todo', show='done') }}">Finalizate</a>
+        <a class="tab {{ 'active' if show == 'all' }}" href="{{ url_for('todo', show='all') }}">Toate</a>
+      </div>
+      <div class="progress-inline"><div class="progress"><span style="width: {{ progress }}%"></span></div><strong>{{ progress }}%</strong></div>
+    </div>
+
+    {% if tasks %}
+    <table class="table tasks-table">
+      <thead><tr><th></th><th>Sarcină</th><th>Materie</th><th>Termen</th><th>Prioritate</th><th></th></tr></thead>
+      <tbody>
+      {% for t in tasks %}
+        <tr class="{{ 'done' if t.done }}">
+          <td>
+            <form method="post" action="{{ url_for('task_toggle', task_id=t.id) }}">
+              <button class="checkbox {{ 'checked' if t.done }}" aria-label="Bifează">{{ icon('check') if t.done }}</button>
+            </form>
+          </td>
+          <td class="task-title">{{ t.title }}</td>
+          <td class="muted">{{ t.subject or '—' }}</td>
+          <td class="{{ 'overdue' if t.overdue }}">{{ fmt_date(t.due) if t.due else '—' }}{% if t.overdue %} · întârziat{% endif %}</td>
+          <td><span class="tag tag-{{ t.priority }}">{{ t.priority_label }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('task_delete', task_id=t.id) }}">
+              <button class="icon-btn subtle" aria-label="Șterge">{{ icon('trash') }}</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty big">{{ 'Bravo, nu mai ai nimic de făcut! 🎉' if show == 'active' and total else 'Nicio sarcină aici.' }}</p>
+    {% endif %}
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('plus') }} Sarcină nouă</h3></div>
+      <form method="post" action="{{ url_for('task_add') }}" class="form">
+        <label>Ce ai de făcut?<input name="title" required maxlength="150" placeholder="ex. Rezolvă fișa de laborator 4" autofocus></label>
+        <label>Materie<input name="subject" list="subjects" maxlength="120" placeholder="ex. Fizică"></label>
+        <datalist id="subjects">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+        <div class="row">
+          <label>Termen<input type="date" name="due"></label>
+          <label>Prioritate
+            <select name="priority">{% for k, v in priorities.items() %}<option value="{{ k }}" {{ 'selected' if k == 'medium' }}>{{ v }}</option>{% endfor %}</select>
+          </label>
+        </div>
+        <button class="btn btn-primary">Adaugă</button>
+      </form>
+    </section>
+    <div class="sticky-note tilt">Un pas mic în fiecare zi.</div>
+  </aside>
+</div>
+{% endblock %}

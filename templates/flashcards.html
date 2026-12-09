@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Flashcarduri{% endblock %}
+{% block heading %}Flashcarduri{% endblock %}
+{% block subheading %}Repetă conceptele până le știi pe toate{% endblock %}
+{% block content %}
+<div class="split">
+  <section>
+    {% if decks %}
+    <div class="deck-grid">
+      {% for d in decks %}
+      <article class="card deck-card">
+        <div class="deck-stack"><span></span><span></span><div class="deck-front">{{ d.title }}</div></div>
+        <div class="deck-meta">
+          <span>{{ d.cards|length }} cartonașe</span>
+          <span>{{ d.progress }}% știute</span>
+        </div>
+        <div class="progress thin"><span style="width: {{ d.progress }}%"></span></div>
+        <p class="muted small-top">{{ d.source }} · {{ fmt_date(d.created) }}</p>
+        <div class="deck-actions">
+          <a class="btn btn-small btn-primary" href="{{ url_for('deck_study', deck_id=d.id) }}">Studiază</a>
+          {% if d.known_count and d.known_count < d.cards|length %}
+          <a class="btn btn-small btn-ghost" href="{{ url_for('deck_study', deck_id=d.id, mode='unknown') }}">Doar nesigure</a>
+          {% endif %}
+          <form method="post" action="{{ url_for('deck_delete', deck_id=d.id) }}" data-confirm="Ștergi pachetul „{{ d.title }}”?">
+            <button class="icon-btn subtle" aria-label="Șterge">{{ icon('trash') }}</button>
+          </form>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+      <span class="empty-ico">{{ icon('cards') }}</span>
+      <h3>Niciun pachet încă</h3>
+      <p>Generează flashcarduri din cursul tău în <a href="{{ url_for('ai_zone') }}">Asistentul AI</a> sau scrie-le de mână în dreapta.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  <aside class="side-col">
+    <section class="card">
+      <div class="card-head"><h3>{{ icon('plus') }} Pachet scris de mână</h3></div>
+      <form method="post" action="{{ url_for('deck_new') }}" class="form">
+        <label>Nume pachet<input name="title" required maxlength="60" placeholder="ex. Python — tipuri de date"></label>
+        <label>Cartonașe <span class="muted">(un rând = față | spate)</span>
+          <textarea name="cards" rows="7" required placeholder="Ce este o listă? | O colecție ordonată și modificabilă&#10;Ce face len()? | Întoarce numărul de elemente"></textarea>
+        </label>
+        <button class="btn btn-primary">Creează pachetul</button>
+      </form>
+    </section>
+  </aside>
+</div>
+{% endblock %}
