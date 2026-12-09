@@ -1,0 +1,19 @@
+# Local configuration and keys
+.env
+
+# Virtual environments and generated files
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# IDE settings
+.idea/
+.vscode/
+
+# Data generated at runtime
+data/*.db
+data/*.json
+data/secret_key.txt
+data/documents/*
+!data/documents/.gitkeep
